@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#8b1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gros Grelots">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Gros Grelots</title>
+  <style>
+    :root{color-scheme:dark;--red:#8b1020;--gold:#ffd36b;--cream:#fff8e7;--panel:#23080d}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100svh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(circle at 50% 10%,#b51d35 0,#66101d 43%,#19070a 100%);color:var(--cream);display:grid;place-items:center;padding:22px;overscroll-behavior:none}
+    main{width:min(520px,100%);text-align:center}
+    .bell{font-size:76px;filter:drop-shadow(0 8px 18px #0008);transform-origin:50% 10%;transition:transform .12s}
+    .bell.ring{transform:rotate(12deg) scale(1.08)}
+    h1{font-size:clamp(34px,10vw,54px);margin:4px 0 6px;letter-spacing:-1.5px}
+    .lead{opacity:.9;margin:0 auto 20px;max-width:36ch}
+    .card{background:#16070bc9;border:1px solid #ffffff25;border-radius:24px;padding:20px;box-shadow:0 20px 60px #0007;backdrop-filter:blur(12px)}
+    button{width:100%;border:0;border-radius:18px;padding:17px 20px;font-size:19px;font-weight:800;cursor:pointer}
+    #start{background:linear-gradient(#ffe69d,#e9aa31);color:#441400;box-shadow:0 8px 0 #9c610e}
+    #start:active{transform:translateY(4px);box-shadow:0 4px 0 #9c610e}
+    #test{margin-top:13px;background:#ffffff12;color:white;border:1px solid #ffffff24;font-weight:700}
+    label{display:block;text-align:left;margin:20px 0 7px;font-weight:700}
+    input[type=range]{width:100%;accent-color:var(--gold)}
+    .row{display:flex;justify-content:space-between;font-size:13px;opacity:.72}
+    #status{min-height:48px;margin-top:18px;padding:13px;border-radius:14px;background:#ffffff0b;display:grid;place-items:center}
+    .meter{height:9px;background:#ffffff18;border-radius:99px;overflow:hidden;margin-top:12px}
+    #bar{height:100%;width:0;background:linear-gradient(90deg,#62d96b,#ffd159,#ff5454);transition:width .05s}
+    .tip{font-size:13px;opacity:.72;margin:18px 4px 0}
+  </style>
+</head>
+<body>
+<main>
+  <div id="bell" class="bell" aria-hidden="true">🔔</div>
+  <h1>Gros Grelots</h1>
+  <p class="lead">Un coup de poignet produit un vrai coup bref de grelots. Plus tu secoues fort, plus le son est puissant.</p>
+  <section class="card">
+    <button id="start" type="button">Activer les grelots</button>
+    <button id="test" type="button">Tester le son</button>
+    <label for="sensitivity">Sensibilité</label>
+    <input id="sensitivity" type="range" min="8" max="28" step="1" value="14">
+    <div class="row"><span>Très sensible</span><span>Mouvement franc</span></div>
+    <div class="meter" aria-hidden="true"><div id="bar"></div></div>
+    <div id="status" role="status" aria-live="polite">Appuie sur « Activer les grelots ».</div>
+  </section>
+  <p class="tip">Sur iPhone : ouvre cette page dans Safari, autorise les mouvements, puis Partager → Sur l’écran d’accueil.</p>
+</main>
+<script>
+(() => {
+  const start = document.querySelector('#start');
+  const test = document.querySelector('#test');
+  const status = document.querySelector('#status');
+  const sensitivity = document.querySelector('#sensitivity');
+  const bar = document.querySelector('#bar');
+  const bell = document.querySelector('#bell');
+  let ctx, master, enabled = false, lastRing = 0, lastVector = null;
+
+  function initAudio(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = .78; master.connect(ctx.destination);
+  }
+  function noiseBuffer(duration=.32){
+    const n=Math.floor(ctx.sampleRate*duration), b=ctx.createBuffer(1,n,ctx.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.8);
+    return b;
+  }
+  function chime(t, freq, gain, pan){
+    const o=ctx.createOscillator(), g=ctx.createGain(), p=ctx.createStereoPanner();
+    o.type='sine'; o.frequency.setValueAtTime(freq,t); o.frequency.exponentialRampToValueAtTime(freq*.992,t+.15);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(gain,t+.006); g.gain.exponentialRampToValueAtTime(.0001,t+.48);
+    p.pan.value=pan; o.connect(g).connect(p).connect(master); o.start(t); o.stop(t+.5);
+  }
+  function ring(strength=1){
+    initAudio(); if(ctx.state==='suspended') ctx.resume();
+    const now=ctx.currentTime, s=Math.max(.35,Math.min(1.35,strength));
+    const count=Math.round(9+s*7);
+    for(let i=0;i<count;i++){
+      const dt=Math.random()*.115, base=[590,720,860,1020,1210,1430][i%6];
+      chime(now+dt,base*(.94+Math.random()*.12),(.025+Math.random()*.035)*s,(Math.random()*2-1)*.8);
+    }
+    const src=ctx.createBufferSource(), hp=ctx.createBiquadFilter(), ng=ctx.createGain();
+    src.buffer=noiseBuffer(.22); hp.type='highpass'; hp.frequency.value=1800;
+    ng.gain.setValueAtTime(.14*s,now); ng.gain.exponentialRampToValueAtTime(.0001,now+.22);
+    src.connect(hp).connect(ng).connect(master); src.start(now);
+    bell.classList.add('ring'); setTimeout(()=>bell.classList.remove('ring'),120);
+    if(navigator.vibrate) navigator.vibrate(18);
+  }
+  function onMotion(e){
+    if(!enabled) return;
+    const a=e.acceleration || e.accelerationIncludingGravity;
+    if(!a || a.x==null) return;
+    const v={x:a.x||0,y:a.y||0,z:a.z||0};
+    let force=Math.sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
+    if(lastVector){
+      const jerk=Math.sqrt((v.x-lastVector.x)**2+(v.y-lastVector.y)**2+(v.z-lastVector.z)**2);
+      force=Math.max(force,jerk*.72);
+    }
+    lastVector=v;
+    const threshold=Number(sensitivity.value);
+    bar.style.width=Math.min(100,force/32*100)+'%';
+    const now=performance.now();
+    if(force>threshold && now-lastRing>260){
+      lastRing=now; ring(.62+(force-threshold)/18);
+      status.textContent='Grelots ! Secoue à nouveau pour un autre coup.';
+    }
+  }
+  async function enable(){
+    initAudio(); await ctx.resume(); ring(.55);
+    try{
+      if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){
+        const result=await DeviceMotionEvent.requestPermission();
+        if(result!=='granted') throw new Error('Permission refusée');
+      }
+      window.addEventListener('devicemotion',onMotion,{passive:true});
+      enabled=true; start.textContent='Grelots activés ✓'; start.disabled=true;
+      status.textContent='Prêt : donne un coup sec avec l’iPhone bien tenu en main.';
+    }catch(err){
+      status.textContent='Accès aux mouvements refusé. Recharge la page et autorise « Mouvement et orientation ».';
+    }
+  }
+  start.addEventListener('click',enable);
+  test.addEventListener('click',()=>ring(1.1));
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

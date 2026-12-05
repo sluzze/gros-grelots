@@ -1,0 +1,24 @@
+GROS GRELOTS - INSTALLATION GRATUITE DEPUIS WINDOWS
+
+Pourquoi l'hebergement est necessaire : Safari n'autorise le capteur de mouvement que sur une page HTTPS. Le moyen le plus simple et gratuit est GitHub Pages.
+
+1. Sur le PC, creez un compte sur https://github.com si necessaire.
+2. Cliquez sur New repository. Nommez-le gros-grelots, choisissez Public, puis Create repository.
+3. Dans le depot, cliquez Add file > Upload files.
+4. Deposez les 4 fichiers : index.html, manifest.webmanifest, sw.js et icon.svg. Cliquez Commit changes.
+5. Ouvrez Settings > Pages.
+6. Dans Build and deployment, choisissez Deploy from a branch, branche main et dossier /(root), puis Save.
+7. Apres 1 a 3 minutes, GitHub affiche une adresse du type https://votre-nom.github.io/gros-grelots/
+
+SUR L'IPHONE
+1. Ouvrez cette adresse dans Safari, pas dans Chrome.
+2. Touchez Activer les grelots, puis Autoriser pour les mouvements.
+3. Testez et reglez la sensibilite. Une valeur de 14 est un bon depart.
+4. Safari > bouton Partager > Sur l'ecran d'accueil > Ajouter.
+5. Lancez ensuite Gros Grelots depuis son icone.
+
+REMARQUES
+- Tenez fermement l'iPhone et utilisez un petit coup de poignet, sans le lancer.
+- Le son est synthetise en direct : aucun fichier audio externe ni achat.
+- Apres la premiere ouverture complete, le service worker permet normalement un usage hors ligne.
+- Si le capteur ne reagit pas : Reglages > Apps > Safari > Mouvement et orientation, puis rechargez la page.
