@@ -1,5 +1,1 @@
-{
-  "name":"Gros Grelots","short_name":"Grelots","description":"Des grelots réalistes déclenchés en secouant l’iPhone.",
-  "start_url":"./","display":"standalone","background_color":"#19070a","theme_color":"#8b1020",
-  "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
-}
+{"name":"Gros Grelots","short_name":"Grelots","start_url":"./","display":"standalone","background_color":"#260a12","theme_color":"#791626","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}

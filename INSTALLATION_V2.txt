@@ -1,0 +1,16 @@
+GROS GRELOTS V2 - MISE A JOUR DEPUIS WINDOWS
+
+1. Decompressez Gros_Grelots_V2.zip sur votre PC.
+2. Ouvrez votre depot GitHub gros-grelots > onglet Code > Add file > Upload files.
+3. Deposez les 7 fichiers suivants directement a la racine du depot :
+   index.html, sw.js, manifest.webmanifest, icon.svg,
+   grelots-1.wav, grelots-2.wav, grelots-3.wav
+4. Validez en cliquant sur Commit changes. Confirmez le remplacement des fichiers existants si GitHub le demande.
+5. Attendez la coche verte dans Actions > pages build and deployment.
+6. Sur l'iPhone, ouvrez Safari sur l'adresse GitHub Pages habituelle.
+7. Rechargez la page ; verifiez que le bas affiche Version 2.0.
+8. Touchez "Autoriser les mouvements". Cette fois la demande iOS est lancee directement dans le gestionnaire du clic.
+9. Si cela ne fonctionne pas, ouvrez "Diagnostic technique" et relevez le texte exact.
+
+IMPORTANT : Le son V2 est une simulation numerique plus riche de grelots metalliques, pas un enregistrement de vrais grelots. Pour une fidelite maximale, il faudra remplacer les WAV par un enregistrement de grelots reels.
+Le profil professionnel peut imposer des restrictions, que l'application ne contourne pas.
