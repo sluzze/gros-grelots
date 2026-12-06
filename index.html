@@ -1,72 +1,16 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#791626"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gros Grelots"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.svg"><title>Gros Grelots V2</title>
 <style>:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff5e4;background:#260a12}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 0,#aa2038,#410b19 65%,#1b0710)}main{max-width:520px;width:100%;text-align:center}.icon{font-size:70px}h1{font-size:clamp(32px,8vw,46px);margin:0}.subtitle{opacity:.85;line-height:1.45}.card{padding:20px;background:#1b0915d9;border:1px solid #ffffff30;border-radius:22px;box-shadow:0 15px 35px #0005}button{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-weight:800;font-size:18px;cursor:pointer}#enable{background:#f6c963;color:#431700}#try{background:#ffffff1b;color:#fff;margin-top:12px;border:1px solid #ffffff33}label{display:block;text-align:left;font-weight:700;margin:18px 0 8px}input{width:100%;accent-color:#f6c963}.range{display:flex;justify-content:space-between;opacity:.7;font-size:12px}.meter{height:10px;border-radius:10px;background:#ffffff23;overflow:hidden;margin:16px 0}.meter div{height:100%;width:0;background:linear-gradient(90deg,#7fe087,#fbd365,#ff6969)}#status{border-radius:12px;padding:12px;background:#ffffff13;text-align:left;line-height:1.4;min-height:60px}details{margin-top:14px;text-align:left;font-size:13px;color:#f7e6d4}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:180px;overflow:auto}.foot{font-size:12px;opacity:.65;margin-top:20px}</style></head>
-<body><main><div class="icon">🔔</div><h1>Gros Grelots</h1><p class="subtitle">Secoue ton iPhone comme une poignée de grelots de traîneau. Chaque nouveau geste relance immédiatement ton son, même si le précédent n’est pas terminé.</p><section class="card"><button id="enable" type="button">Autoriser les mouvements</button><button id="try" type="button">🔊 Écouter les nouveaux grelots</button><label for="boost">Amplification du son : <span id="boostValue">+9 dB</span></label><input id="boost" type="range" min="0" max="15" value="9" step="1"><div class="range"><span>Normal</span><span>Amplifié</span></div><label for="mode">Mode de déclenchement</label><select id="mode" style="width:100%;padding:13px;border-radius:12px;background:#371321;color:white;border:1px solid #ffffff55;font-size:16px"><option value="both">Aller + retour (actuel)</option><option value="one">Aller uniquement (retour silencieux)</option></select><button id="calibrate" type="button" style="background:#ffffff1b;color:white;margin-top:10px;border:1px solid #ffffff33">Définir mon geste « aller »</button><p id="directionHelp" style="font-size:13px;text-align:left;opacity:.85">En mode aller uniquement, appuie sur « Définir mon geste », puis fais une seule secousse dans le sens souhaité. Le retour restera silencieux.</p><label for="sensitivity">Sensibilité du mouvement</label><input id="sensitivity" type="range" min="5" max="28" value="11"><div class="range"><span>Plus sensible</span><span>Geste plus fort</span></div><div class="meter"><div id="bar"></div></div><div id="status" role="status" aria-live="polite">Prêt pour le test. Appuie sur « Autoriser les mouvements ».</div><details><summary>Diagnostic technique (en cas de problème)</summary><pre id="diagnostic">Aucun diagnostic pour l'instant.</pre></details></section><p class="foot">Version 2.6 · fonctionne en HTTPS · sur iPhone, utiliser Safari</p></main>
+<body><main><div class="icon">🔔</div><h1>Gros Grelots</h1><p class="subtitle">Secoue ton iPhone comme une poignée de grelots de traîneau. Chaque nouveau geste relance immédiatement ton son, même si le précédent n’est pas terminé.</p><section class="card"><button id="enable" type="button">Autoriser les mouvements</button><button id="try" type="button">🔊 Écouter les nouveaux grelots</button><label for="boost">Amplification du son : <span id="boostValue">+9 dB</span></label><input id="boost" type="range" min="0" max="15" value="9" step="1"><div class="range"><span>Normal</span><span>Amplifié</span></div><label for="sensitivity">Sensibilité du mouvement</label><input id="sensitivity" type="range" min="5" max="28" value="11"><div class="range"><span>Plus sensible</span><span>Geste plus fort</span></div><div class="meter"><div id="bar"></div></div><div id="status" role="status" aria-live="polite">Prêt pour le test. Appuie sur « Autoriser les mouvements ».</div><details><summary>Diagnostic technique (en cas de problème)</summary><pre id="diagnostic">Aucun diagnostic pour l'instant.</pre></details></section><p class="foot">Version 2.4 · fonctionne en HTTPS · sur iPhone, utiliser Safari</p></main>
 <script>
 (()=>{
  const $=s=>document.querySelector(s), btn=$('#enable'),status=$('#status'),diag=$('#diagnostic'),bar=$('#bar');
- let audio, outputLimiter, samples=[], activeSource=null, armed=false,lastTime=0,prev=null,events=0,waitingTimer, calibrating=false, forwardSign=0, oneArmed=true, ready=false, loadPromise=null, lastAxis=0;
+ let audio, outputLimiter, samples=[], activeSource=null, armed=false,lastTime=0,prev=null,events=0,waitingTimer;
  const log=(text)=>{diag.textContent=new Date().toLocaleTimeString()+' '+text+'\n'+diag.textContent.slice(0,1700)};
  const message=(text)=>{status.textContent=text;log(text)};
  function audioInit(){if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();outputLimiter=audio.createDynamicsCompressor();outputLimiter.threshold.value=-8;outputLimiter.knee.value=0;outputLimiter.ratio.value=20;outputLimiter.attack.value=.002;outputLimiter.release.value=.10;outputLimiter.connect(audio.destination);}return audio;}
- function loadSamples(){
-  if(loadPromise)return loadPromise;
-  const ac=audioInit();
-  loadPromise=fetch('grelots-1.wav?v=20261205-single',{cache:'reload'})
-    .then(r=>{if(!r.ok)throw Error('Audio HTTP '+r.status);return r.arrayBuffer()})
-    .then(buf=>ac.decodeAudioData(buf))
-    .then(buffer=>{samples=[buffer];ready=true;log('Son chargé en mémoire : grelots-1.wav');return buffer})
-    .catch(err=>{loadPromise=null;message('Erreur chargement audio : '+err.message);throw err});
-  return loadPromise;
- }
- function play(force=1){
-  // Aucun await ni fetch : lecture immédiate depuis le tampon audio préchargé.
-  if(!ready||!audio||audio.state!=='running')return;
-  const source=audio.createBufferSource(),gain=audio.createGain();
-  source.buffer=samples[0];source.playbackRate.value=1;
-  gain.gain.value=Math.max(.25,Math.min(1,force))*Math.pow(10,Number($('#boost').value)/20);
-  source.connect(gain).connect(outputLimiter);
-  if(activeSource){try{activeSource.stop(audio.currentTime)}catch(e){}}
-  activeSource=source;
-  source.onended=()=>{if(activeSource===source)activeSource=null};
-  source.start(audio.currentTime);
- }
- function motion(e){
-  events++;
-  const raw=e.accelerationIncludingGravity||e.acceleration;
-  if(!raw||raw.x==null)return;
-  const v=[raw.x||0,raw.y||0,raw.z||0];
-  let strength=0;
-  if(prev)strength=Math.hypot(...v.map((x,i)=>x-prev[i]));
-  prev=v;
-  const threshold=Number($('#sensitivity').value), now=performance.now();
-  const mode=$('#mode').value;
-  // iPhone Y-axis acceleration; use gravity-free sensor where available.
-  const axis=(e.acceleration&&e.acceleration.y!=null)?e.acceleration.y:v[1];
-  const axisThreshold=Math.max(2.5,threshold*.38);
-  if(events%5===0)bar.style.width=Math.min(100,(mode==='both'?strength:Math.abs(axis))/35*100)+'%';
-  if(calibrating){
-    if(Math.abs(axis)>axisThreshold*1.5){
-      forwardSign=Math.sign(axis);calibrating=false;oneArmed=false;
-      $('#calibrate').textContent='✓ Geste aller enregistré';
-      message('Sens aller mémorisé. Fais maintenant le mouvement retour : il restera silencieux.');
-    }
-    return;
-  }
-  if(mode==='both'){
-    if(strength>threshold&&now-lastTime>120){lastTime=now;play(.52+(strength-threshold)/18);status.textContent='🔔 Grelots : aller ou retour.';}
-  }else{
-    if(!forwardSign){status.textContent='Choisis « Définir mon geste aller » pour calibrer le sens.';return;}
-    const directed=axis*forwardSign;
-    // An opposite impulse rearms the next forward stroke, but produces no sound.
-    if(directed< -axisThreshold*.75)oneArmed=true;
-    if(oneArmed&&directed>axisThreshold&&now-lastTime>120){
-      oneArmed=false;lastTime=now;play(.65+Math.max(0,directed-axisThreshold)/18);
-      status.textContent='🔔 Aller : son déclenché. Retour : silencieux.';
-    }
-  }
-  if(events===1)message('Capteur actif : mouvements détectés.');
- }
-
+ async function loadSamples(){const ac=audioInit();if(samples.length)return;const loaded=await Promise.all([1].map(async i=>{const res=await fetch('grelots-'+i+'.wav?v=20261205-single', {cache:'reload'});if(!res.ok)throw Error('Audio HTTP '+res.status);return ac.decodeAudioData(await res.arrayBuffer())}));samples=loaded;log('Un seul son chargé : grelots-1.wav');}
+ async function play(force=1){try{const ac=audioInit();await ac.resume();await loadSamples();const source=ac.createBufferSource(),gain=ac.createGain();source.buffer=samples[Math.floor(Math.random()*samples.length)];source.playbackRate.value=1;gain.gain.value=Math.max(.25,Math.min(1,force))*Math.pow(10,Number($('#boost').value)/20);if(activeSource){try{activeSource.stop();}catch(e){}} activeSource=source;source.onended=()=>{if(activeSource===source)activeSource=null};source.connect(gain).connect(outputLimiter);source.start();}catch(e){message('Erreur audio : '+e.message)}}
+ function motion(e){events++;const a=e.accelerationIncludingGravity||e.acceleration;if(!a||a.x==null)return;const v=[a.x||0,a.y||0,a.z||0];let strength=0;if(prev){strength=Math.hypot(...v.map((x,i)=>x-prev[i]));}prev=v;bar.style.width=Math.min(100,strength/35*100)+'%';const threshold=Number($('#sensitivity').value);const now=performance.now();if(strength>threshold&&now-lastTime>120){lastTime=now;play(.52+(strength-threshold)/18);status.textContent='🔔 Coup de grelots ! Capteur actif.';}if(events===1)message('Capteur actif : mouvements détectés. Secoue le téléphone.');}
  // Important: requestPermission must be CALLED synchronously from the click handler,
  // before any await, including AudioContext.resume().
  function activate(){
@@ -87,11 +31,11 @@
    btn.textContent='✓ Mouvements autorisés';btn.disabled=true;
    message('Autorisation accordée. En attente des données du capteur…');
    clearTimeout(waitingTimer);waitingTimer=setTimeout(()=>{if(events===0)message('Autorisation accordée, mais aucune donnée de mouvement reçue après 4 s. Vérifie les restrictions du navigateur ou du téléphone.');},4000);
-   try{await audioInit().resume();await loadSamples();message('Audio préchargé : prêt pour un déclenchement immédiat.')}catch(e){log('Chargement audio : '+e.message)}
+   try{await audioInit().resume();await loadSamples();}catch(e){log('Chargement audio : '+e.message)}
   }).catch(e=>message('Erreur de permission : '+e.name+' : '+e.message));
  }
  btn.addEventListener('click',activate);
- $('#try').addEventListener('click',async()=>{try{await audioInit().resume();await loadSamples();play(1)}catch(e){message('Audio : '+e.message)}});$('#calibrate').addEventListener('click',()=>{calibrating=true;forwardSign=0;oneArmed=true;$('#mode').value='one';$('#calibrate').textContent='Fais ton geste aller maintenant…';message('Calibration : secoue une fois dans le sens qui doit produire le son.');});$('#mode').addEventListener('change',()=>{calibrating=false;oneArmed=true;message($('#mode').value==='both'?'Mode aller + retour actif.':'Mode aller uniquement : calibre ton geste si nécessaire.');});$('#boost').addEventListener('input',()=>{$('#boostValue').textContent='+'+$('#boost').value+' dB'});
+ $('#try').addEventListener('click',()=>play(1));$('#boost').addEventListener('input',()=>{$('#boostValue').textContent='+'+$('#boost').value+' dB'});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>log('Cache : '+e.message));
 })();
 </script></body></html>
